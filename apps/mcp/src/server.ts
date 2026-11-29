@@ -66,11 +66,13 @@ async function main(): Promise<void> {
   for (const tool of TOOLS) {
     server.registerTool(
       tool.name,
+      // Cast the config: the SDK's generic inference over a dynamic tool list
+      // recurses too deep (TS2589). Each handler re-validates its own args.
       {
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema,
-      },
+      } as never,
       // The SDK's generic inference over a dynamic tool list does not narrow to
       // each tool's own shape; every handler re-validates with its own zod schema
       // before touching the engine, so the cast is contained and safe.
