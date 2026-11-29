@@ -7,11 +7,13 @@
   "packageManager": "bun@1.3.0",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "bench"
   ],
   "scripts": {
     "build": "bun run --cwd packages/loop-core build && bun run --cwd apps/mcp build",
-    "typecheck": "bun run --cwd packages/loop-core build && bun run --cwd packages/loop-core typecheck && bun run --cwd apps/mcp typecheck"
+    "typecheck": "bun run --cwd packages/loop-core build && bun run --cwd packages/loop-core typecheck && bun run --cwd apps/mcp typecheck && bun run --cwd bench typecheck",
+    "bench": "bun run --cwd packages/loop-core build && bun run --cwd bench bench"
   },
   "devDependencies": {
     "typescript": "5.7.3"
