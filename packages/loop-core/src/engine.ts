@@ -527,16 +527,9 @@ export class LoopEngine {
       source: "loop-engine",
     });
 
-    const remaining = this.store
-      .listMilestones(loop.id)
-      .filter(
-        (candidate) =>
-          candidate.status !== MILESTONE_STATUS.DONE &&
-          candidate.status !== MILESTONE_STATUS.SKIPPED,
-      );
+    const remaining = this.closeLoopIfFinished(loop.id);
 
     if (remaining.length === 0) {
-      this.store.setLoopStatus(loop.id, LOOP_STATUS.DONE);
       return { milestone: done, loopComplete: true };
     }
 
@@ -569,7 +562,32 @@ export class LoopEngine {
       source: "loop-engine",
     });
 
+    // Skipping the last open milestone finishes the loop exactly as markDone
+    // would; otherwise the loop stays active with nothing left to work on and
+    // blocks every new loop for the project.
+    this.closeLoopIfFinished(loop.id);
+
     return skipped;
+  }
+
+  /**
+   * Mark the loop done when no milestone is left to work on.
+   * Returns the milestones that are still open (neither done nor skipped).
+   */
+  private closeLoopIfFinished(loopId: string): Milestone[] {
+    const remaining = this.store
+      .listMilestones(loopId)
+      .filter(
+        (candidate) =>
+          candidate.status !== MILESTONE_STATUS.DONE &&
+          candidate.status !== MILESTONE_STATUS.SKIPPED,
+      );
+
+    if (remaining.length === 0) {
+      this.store.setLoopStatus(loopId, LOOP_STATUS.DONE);
+    }
+
+    return remaining;
   }
 
   setLoopStatus(status: Loop["status"]): Loop {
