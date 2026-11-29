@@ -36,3 +36,7 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      # Keeps the benchmark runnable. CI numbers are not published; see README.
+      - name: Benchmark (smoke)
+        run: bun run bench
