@@ -123,6 +123,36 @@ For development, you can run `apps/mcp/src/server.ts` instead of `dist/server.js
 
 No tool accepts a shell command. Callers can only name gates that already exist in `loop-engine.json`, so a prompt-injected agent cannot use the server to run arbitrary commands.
 
+## Benchmarks
+
+`bun run bench` runs `bench/loop-bench.ts` offline against real WAL-mode SQLite files. It times the state layer only. Gate commands are recorded as results without being spawned, so your own typecheck and test time is not included. Raw data, including the environment, is in [`bench/results/loop-bench.json`](./bench/results/loop-bench.json).
+
+One run on win32 10.0.26300 · x64 · 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz (8 threads) · Bun 1.3.0, SQLite 3.50.4, at 2026-11-29T12:01:25.782Z:
+
+| Measurement | n | p50 (ms) | p95 (ms) | mean (ms) |
+|---|---:|---:|---:|---:|
+| Checkpoint (iteration commit) | 500 | 3.587 | 5.761 | 3.790 |
+| Gate-run record | 500 | 0.869 | 1.503 | 0.946 |
+| markDone (evidence check + commit + memory) | 500 | 2.854 | 5.008 | 3.175 |
+| **Full milestone transition** | 500 | 7.440 | 11.538 | 7.910 |
+| resolveDependencies (50 milestones, 76 edges) | 500 | 0.091 | 0.147 | 0.095 |
+| Topological sort (50 milestones) | 500 | 0.070 | 0.113 | 0.070 |
+| Next-milestone query (on disk) | 50 | 0.224 | 0.366 | 0.229 |
+| Cold open + migrate | 100 | 0.646 | 1.152 | 0.695 |
+| resume() | 100 | 6.030 | 9.860 | 6.693 |
+| **Cold crash-recovery resume (total)** | 100 | 6.704 | 10.932 | 7.387 |
+
+DAG scheduling throughput (resolve + topological sort): 6045 schedules/s. Persisting the 50-milestone plan: 2.886 ms.
+
+What each row measures:
+
+- **Full milestone transition** is `checkpoint`, then a gate-run record, then `markDone`, measured for each of 50 milestones over 10 complete runs of the plan. Every step is a durable SQLite commit.
+- **resolveDependencies** and **Topological sort** run on a fixed 50-milestone, 76-edge DAG (5 layers, fan-in 1 to 3), 500 times each after 50 warmup runs. They are in-memory, pure CPU.
+- **Next-milestone query** is the on-disk `getCurrentMilestone` lookup after each completion.
+- **Cold crash-recovery resume** starts with a database where 25 of 50 milestones are done and one is blocked, left unclosed to simulate a crash. Each sample opens a new connection, runs the migration check, and calls `resume()`, 100 times after 5 warmup runs.
+
+Results vary between runs on the same machine. Three back-to-back runs here gave full-transition p50 of 7.440, 6.399 and 6.050 ms, and cold-resume p50 of 6.704, 4.061 and 3.874 ms. The table above is the first of those runs, the one stored in `bench/results/loop-bench.json`. Run `bun run bench` on your own hardware for numbers that apply to you.
+
 ## Development
 
 ```bash
@@ -135,7 +165,7 @@ CI (`.github/workflows/ci.yml`) runs the same commands on `ubuntu-latest` for ev
 
 ## History
 
-This code was extracted from [`7vignesh/stackforge`](https://github.com/7vignesh/stackforge) (branch `feat/loop-engine` at `51f4bd5`), keeping the original commits. [`docs/HANDOFF.md`](./docs/HANDOFF.md) holds the original design notes. It predates the rename, so it uses StackForge names.
+This code was extracted from [`7vignesh/stackforge`](https://github.com/7vignesh/stackforge) (branch `feat/loop-engine` at `51f4bd5`), keeping the original commits. [`ARCHITECTURE.md`](./ARCHITECTURE.md) describes the current design. [`docs/HANDOFF.md`](./docs/HANDOFF.md) holds the original design notes. It predates the rename, so it uses StackForge names.
 
 ## License
 
