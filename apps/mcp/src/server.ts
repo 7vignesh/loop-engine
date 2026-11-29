@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * StackForge MCP server (stdio transport).
+ * Loop Engine MCP server (stdio transport).
  *
  * Exposes the loop engine as tools any MCP client can call: Claude Code, Cursor,
  * Windsurf, Claude Desktop, Cline. There is no network listener and no API key —
@@ -14,16 +14,16 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { LoopEngine, loadConfig } from "@stackforge/loop-core";
+import { LoopEngine, loadConfig } from "@loop-engine/core";
 import { TOOLS } from "./tools.js";
 
-const SERVER_NAME = "stackforge-loop";
+const SERVER_NAME = "loop-engine";
 const SERVER_VERSION = "0.1.0";
 
 /**
  * Resolve the project to operate on.
  *
- * Precedence: explicit `--project` flag, then `STACKFORGE_PROJECT_ROOT`, then the
+ * Precedence: explicit `--project` flag, then `LOOP_ENGINE_PROJECT_ROOT`, then the
  * process working directory. MCP clients differ in what cwd they hand a spawned
  * server, so the flag exists for configs that need to be explicit.
  */
@@ -38,7 +38,7 @@ function resolveProjectRoot(argv: readonly string[]): string {
     return value;
   }
 
-  const fromEnv = process.env["STACKFORGE_PROJECT_ROOT"]?.trim();
+  const fromEnv = process.env["LOOP_ENGINE_PROJECT_ROOT"]?.trim();
   if (fromEnv !== undefined && fromEnv.length > 0) {
     return fromEnv;
   }

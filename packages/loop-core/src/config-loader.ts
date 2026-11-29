@@ -1,7 +1,7 @@
 /**
  * Config file discovery and loading.
  *
- * Walks up from a starting directory looking for `stackforge.json`, the same way
+ * Walks up from a starting directory looking for `loop-engine.json`, the same way
  * package managers find `package.json`. This lets the MCP server and CLI be
  * invoked from any subdirectory of a project and still agree on where the
  * project root is.
@@ -27,7 +27,7 @@ export type LoadedConfig = {
   found: boolean;
 };
 
-/** Find `stackforge.json` by walking up from `startDir` to the filesystem root. */
+/** Find `loop-engine.json` by walking up from `startDir` to the filesystem root. */
 export function findConfigFile(startDir: string): string | undefined {
   let current = resolve(startDir);
   const { root } = parse(current);

@@ -19,7 +19,7 @@ import type {
   Milestone,
   PreflightResult,
   ResumeContext,
-} from "@stackforge/loop-core";
+} from "@loop-engine/core";
 
 /** MCP text-content envelope. */
 export type ToolResponse = {

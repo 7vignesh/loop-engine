@@ -3,7 +3,7 @@
  * Shared test helpers.
  *
  * Every test gets an isolated in-memory database, so tests never touch the
- * developer's real `.stackforge/loop.db` and can run in parallel.
+ * developer's real `.loop-engine/loop.db` and can run in parallel.
  */
 
 import { openDatabase } from "../src/db/database.js";

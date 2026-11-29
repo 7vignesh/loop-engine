@@ -3,7 +3,7 @@
  *
  * Everything an MCP tool or CLI command needs is a method here. The engine owns
  * the rules; the interfaces above it are thin translation layers. That split is
- * what lets the same logic serve `stackforge status` in a terminal and
+ * what lets the same logic serve `loop-engine status` in a terminal and
  * `loop_status` inside Claude Code without duplicating a single decision.
  *
  * The engine contains no LLM calls. It cannot plan, write code, or judge
@@ -258,7 +258,7 @@ export class LoopEngine {
       throw new LoopError(
         `Milestone "${milestone.key}" has hit its iteration cap (${loop.maxIterations}). ` +
           `The loop is not converging — surface this to the human instead of retrying. ` +
-          `Raise maxIterations in stackforge.json only if the extra passes are justified.`,
+          `Raise maxIterations in loop-engine.json only if the extra passes are justified.`,
       );
     }
 
@@ -334,7 +334,7 @@ export class LoopEngine {
 
     if (selected.length === 0) {
       throw new LoopError(
-        "No gates configured. Add a `gates` block to stackforge.json — without gates, " +
+        "No gates configured. Add a `gates` block to loop-engine.json — without gates, " +
           "'done' is an opinion.",
       );
     }

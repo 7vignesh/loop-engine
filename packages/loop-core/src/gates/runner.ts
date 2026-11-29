@@ -5,7 +5,7 @@
  * should pass" is a sentence; `npm test` returning 0 is a fact. Everything here
  * exists to produce facts.
  *
- * Security note: commands come from the project's own `stackforge.json`, which
+ * Security note: commands come from the project's own `loop-engine.json`, which
  * is trusted the same way `package.json` scripts are. Commands are NOT accepted
  * from MCP callers — see `gates/execute.ts` for why that boundary matters.
  */

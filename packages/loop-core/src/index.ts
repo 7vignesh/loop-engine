@@ -1,5 +1,5 @@
 /**
- * @stackforge/loop-core — the loop layer for AI coding agents.
+ * @loop-engine/core — the loop layer for AI coding agents.
  *
  * Persists loop state, runs real gate commands, and refuses to let a milestone
  * be called done without evidence. Contains no LLM calls: the user's own coding

@@ -1,5 +1,5 @@
 /**
- * Loop configuration — `stackforge.json` in the project root.
+ * Loop configuration — `loop-engine.json` in the project root.
  *
  * Deliberately tiny. No API keys, no model names, no provider config.
  * The user's own coding agent supplies the intelligence; this file only
@@ -64,7 +64,7 @@ export type LoopConfig = {
   maxOutputChars: number;
 };
 
-export const DEFAULT_CONFIG_FILENAME = "stackforge.json";
+export const DEFAULT_CONFIG_FILENAME = "loop-engine.json";
 
 /** Sensible starting gates for a TypeScript project. */
 export const STARTER_CONFIG: LoopConfigInput = {
@@ -117,7 +117,7 @@ export function parseLoopConfig(raw: unknown): LoopConfig {
   };
 }
 
-/** Config used when no `stackforge.json` exists: no gates, safe defaults. */
+/** Config used when no `loop-engine.json` exists: no gates, safe defaults. */
 export function emptyLoopConfig(): LoopConfig {
   return parseLoopConfig({ version: 1, gates: {} });
 }

@@ -3,7 +3,7 @@
  *
  * Uses `bun:sqlite` — bundled with the runtime, so there is no native module
  * to compile and no dependency to audit. The database is a single file in the
- * project (default `.stackforge/loop.db`), which means loop state is as local
+ * project (default `.loop-engine/loop.db`), which means loop state is as local
  * and as portable as the repo itself.
  */
 
@@ -11,12 +11,12 @@ import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-export const DEFAULT_DB_DIRNAME = ".stackforge";
+export const DEFAULT_DB_DIRNAME = ".loop-engine";
 export const DEFAULT_DB_FILENAME = "loop.db";
 
 /** Resolve the database path for a project root, honouring an env override. */
 export function resolveDatabasePath(projectRoot: string): string {
-  const override = process.env["STACKFORGE_DB_PATH"]?.trim();
+  const override = process.env["LOOP_ENGINE_DB_PATH"]?.trim();
   if (override !== undefined && override.length > 0) {
     return resolve(override);
   }

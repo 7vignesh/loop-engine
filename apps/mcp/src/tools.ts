@@ -2,11 +2,11 @@
  * MCP tool definitions.
  *
  * Each tool is a thin translation layer: parse arguments, call the engine, format
- * the result. All rules live in `@stackforge/loop-core` so the CLI and the MCP
+ * the result. All rules live in `@loop-engine/core` so the CLI and the MCP
  * server cannot drift apart in what they permit.
  *
  * Security boundary worth stating plainly: no tool accepts a shell command. Gate
- * commands come only from the project's `stackforge.json`, which the developer
+ * commands come only from the project's `loop-engine.json`, which the developer
  * controls and which sits in version control. If an MCP caller could pass a
  * command, a prompt-injected agent would have arbitrary code execution — so the
  * only thing a caller may do is name a gate that already exists in the config.
@@ -20,7 +20,7 @@ import {
   StateError,
   type LoopEngine,
   type MemoryKind,
-} from "@stackforge/loop-core";
+} from "@loop-engine/core";
 import {
   errorResponse,
   formatGateResult,
@@ -329,7 +329,7 @@ export const TOOLS: ToolDefinition[] = [
     description:
       "Execute the project's configured gate commands and record the real exit codes. This is how " +
       "'it works' becomes a fact rather than a claim. On failure you get the raw compiler or test " +
-      "output to fix. Gate commands come from stackforge.json — you cannot pass a command here.",
+      "output to fix. Gate commands come from loop-engine.json — you cannot pass a command here.",
     inputSchema: {
       only: z
         .array(z.string().min(1))

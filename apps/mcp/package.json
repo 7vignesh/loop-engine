@@ -1,11 +1,11 @@
 {
-  "name": "@stackforge/mcp",
+  "name": "@loop-engine/mcp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "./dist/server.js",
   "bin": {
-    "stackforge-mcp": "./dist/server.js"
+    "loop-engine-mcp": "./dist/server.js"
   },
   "scripts": {
     "build": "tsc",
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",
-    "@stackforge/loop-core": "workspace:*",
+    "@loop-engine/core": "workspace:*",
     "zod": "3.25.76"
   },
   "devDependencies": {
