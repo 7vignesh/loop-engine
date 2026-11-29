@@ -1,6 +1,7 @@
 {
   "name": "loop-engine",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "packageManager": "bun@1.3.0",
