@@ -6,6 +6,7 @@
  * to remember that `passed` is really a number.
  */
 
+import type { GitEvidence } from "../git-evidence.js";
 import type {
   ExistenceVerdict,
   GateRun,
@@ -55,6 +56,7 @@ export type IterationRow = {
   files_touched: string;
   tokens_used: number | null;
   next_action: string | null;
+  git_evidence: string | null;
   created_at: string;
 };
 
@@ -148,6 +150,9 @@ export function toIteration(row: IterationRow): Iteration {
     filesTouched: parseStringArray(row.files_touched),
     ...(row.tokens_used !== null ? { tokensUsed: row.tokens_used } : {}),
     ...(row.next_action !== null ? { nextAction: row.next_action } : {}),
+    ...(row.git_evidence !== null
+      ? { gitEvidence: JSON.parse(row.git_evidence) as GitEvidence }
+      : {}),
     createdAt: row.created_at,
   };
 }

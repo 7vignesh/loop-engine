@@ -11,6 +11,7 @@
  */
 
 import type { Database } from "bun:sqlite";
+import type { GitEvidence } from "../git-evidence.js";
 import {
   LOOP_STATUS,
   MILESTONE_STATUS,
@@ -84,6 +85,7 @@ export type RecordIterationInput = {
   filesTouched?: readonly string[];
   tokensUsed?: number;
   nextAction?: string;
+  gitEvidence?: GitEvidence;
 };
 
 export type RecordGateRunInput = {
@@ -523,8 +525,8 @@ export class StateStore {
       .query(
         `INSERT INTO iterations
            (id, loop_id, milestone_id, number, summary, files_touched,
-            tokens_used, next_action, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            tokens_used, next_action, git_evidence, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         id,
@@ -535,6 +537,7 @@ export class StateStore {
         serializeStringArray(input.filesTouched ?? []),
         input.tokensUsed ?? null,
         input.nextAction ?? null,
+        input.gitEvidence !== undefined ? JSON.stringify(input.gitEvidence) : null,
         timestamp,
       );
 

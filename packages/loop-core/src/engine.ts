@@ -14,6 +14,7 @@
 import type { Database } from "bun:sqlite";
 import { openDatabase } from "./db/database.js";
 import { StateError, StateStore, type MilestoneInput } from "./db/state-store.js";
+import { captureGitEvidence } from "./git-evidence.js";
 import { emptyLoopConfig, type LoopConfig } from "./config.js";
 import { formatGateFailure, runGate, runGateSuite, type GateOutcome } from "./gates/runner.js";
 import {
@@ -48,6 +49,11 @@ export type LoopEngineOptions = {
   db?: Database;
   /** Use an in-memory database. Tests only. */
   memory?: boolean;
+  /**
+   * Record what git sees on each checkpoint (default true). The benchmark turns
+   * it off so it measures the SQLite commit, not git subprocess cost.
+   */
+  captureGitEvidence?: boolean;
 };
 
 export type StartLoopInput = {
@@ -110,9 +116,11 @@ export class LoopEngine {
   private readonly store: StateStore;
   private readonly config: LoopConfig;
   readonly projectRoot: string;
+  private readonly captureGit: boolean;
 
   constructor(options: LoopEngineOptions) {
     this.projectRoot = resolve(options.projectRoot);
+    this.captureGit = options.captureGitEvidence ?? true;
     this.config = options.config ?? emptyLoopConfig();
     this.db =
       options.db ??
@@ -268,6 +276,7 @@ export class LoopEngine {
       ...(input.filesTouched !== undefined ? { filesTouched: input.filesTouched } : {}),
       ...(input.tokensUsed !== undefined ? { tokensUsed: input.tokensUsed } : {}),
       ...(input.nextAction !== undefined ? { nextAction: input.nextAction } : {}),
+      ...(this.captureGit ? { gitEvidence: captureGitEvidence(this.projectRoot) } : {}),
     });
 
     return {
