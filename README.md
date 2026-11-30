@@ -32,7 +32,7 @@ A dependency counts as satisfied when it is `done` or `skipped`. Leaving out `de
 | Path | Package | Description |
 |------|---------|-------------|
 | `packages/loop-core` | `@loop-engine/core` | The engine: `LoopEngine`, `StateStore` (SQLite), gate runner, config loader |
-| `apps/mcp` | `@loop-engine/mcp` | stdio MCP server (bin `loop-engine-mcp`) that exposes the engine as 14 tools |
+| `apps/mcp` | `@loop-engine/mcp` | stdio MCP server that exposes the engine as 14 tools, plus the `init`, `status`, and `history` CLI. Bins `loop-engine` and `loop-engine-mcp` run the same entry point |
 
 ## Requirements
 
@@ -48,7 +48,14 @@ bun run build       # builds packages/loop-core, then apps/mcp
 bun test            # all tests
 ```
 
-Then add a `loop-engine.json` to the project you want an agent to work on:
+Then, in the project you want an agent to work on, generate a `loop-engine.json` from its toolchain and register the MCP server with your client:
+
+```bash
+bun /abs/path/to/loop-engine/apps/mcp/dist/server.js init --dry-run              # preview
+bun /abs/path/to/loop-engine/apps/mcp/dist/server.js init --yes --client claude  # write
+```
+
+See [CLI](#cli) for the flags and what is detected. You can also write `loop-engine.json` by hand:
 
 ```json
 {
@@ -101,6 +108,79 @@ For development, you can run `apps/mcp/src/server.ts` instead of `dist/server.js
 |----------|--------|
 | `LOOP_ENGINE_PROJECT_ROOT` | Project root, used when `--project` is not passed |
 | `LOOP_ENGINE_DB_PATH` | Overrides the database location (default `<project>/.loop-engine/loop.db`) |
+
+## CLI
+
+The same entry point is a terminal tool when its first argument is a subcommand. With no subcommand it starts the MCP server, so existing client configs are unaffected. After `bun link` in `apps/mcp`, `loop-engine` is on your `PATH`. Otherwise run `bun /abs/path/to/loop-engine/apps/mcp/dist/server.js <command>`.
+
+Every command accepts `--project <dir>`, which falls back to `LOOP_ENGINE_PROJECT_ROOT` and then the working directory, and `-h`/`--help`.
+
+### `loop-engine init`
+
+Detects the project's toolchain and writes `loop-engine.json`. It reads manifests only and runs nothing. An existing `loop-engine.json` is never overwritten.
+
+| Found | Gates |
+|-------|-------|
+| `package.json` | `typecheck`, `build`, `test`, `lint` for each script that exists, run with the detected package manager (`packageManager` field, then `bun.lock`/`bun.lockb`, `pnpm-lock.yaml`, `yarn.lock`, then npm) |
+| `pyproject.toml` | `mypy .`, `pytest`, `ruff check .` for each tool the file names, prefixed with `uv run` or `poetry run` when that lockfile exists |
+| `Cargo.toml` | `cargo check --all-targets`, `cargo test`, `cargo clippy --all-targets -- -D warnings` |
+| `go.mod` | `go build ./...`, `go test ./...`, `go vet ./...` |
+
+Lint gates are non-blocking. When several toolchains are present, gate names get a prefix (`node:test`, `go:test`).
+
+| Flag | Effect |
+|------|--------|
+| `-y`, `--yes` | Write without asking. Required when not running in a terminal |
+| `--dry-run` | Print the files that would be written and change nothing |
+| `--client <claude\|cursor\|gemini\|pi>` | Also add a `loop-engine` entry to that client's project MCP config: `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, or `.pi/mcp.json`. Other entries and settings in the file are kept |
+
+```console
+$ loop-engine init --yes --client cursor
+Project: /home/me/app
+Detected: package.json (pnpm)
+Gates: typecheck, test, lint
+...
+Wrote /home/me/app/loop-engine.json
+Wrote /home/me/app/.cursor/mcp.json
+```
+
+### `loop-engine status`
+
+Shows the active loop: the goal, each milestone's state (`pending`, `active`, `blocked`, `done`, `skipped`), the current milestone's `iteration n / maxIterations`, unmet dependencies, the latest gate results with the tail of stderr for failures, and the last checkpoint's git summary.
+
+```console
+$ loop-engine status
+Goal: Ship auth
+Loop: active, 1/3 milestones done
+
+Milestones:
+    done     M1  JWT login
+  > blocked  M2  Refresh rotation  (current, iteration 2 / 10)
+    pending  M3  Role based access  (waiting on M2)
+
+Latest gates (M2):
+  PASS  typecheck  (2140ms)  pnpm run typecheck
+  FAIL  test  (exit 1, 5310ms)  pnpm run test
+        | FAIL src/refresh.test.ts > rotates on use
+        | Tests  1 failed | 41 passed (42)
+
+Last checkpoint (#2): rotate refresh token on every use
+  git: 2 modified, 1 untracked; 2 files changed, 48 insertions(+), 6 deletions(-)
+    M src/auth/refresh.ts
+    M src/auth/session.ts
+    ? src/refresh.test.ts
+  next: fix the clock skew in the rotation test
+```
+
+### `loop-engine history`
+
+Lists every checkpoint per milestone, with the files the agent reported, the git evidence recorded with it, and the gate runs linked to it, followed by the recorded memories. `--milestone <key>` limits the output to one milestone.
+
+`status` and `history` only read. They use the same database as the server (`.loop-engine/loop.db` or `LOOP_ENGINE_DB_PATH`), can run while the server is connected, and report a missing database without creating one.
+
+### Git evidence
+
+Each checkpoint records what git sees in the project at that moment: modified and untracked paths, plus `git diff --shortstat HEAD`. This sits next to the agent's own summary and `filesTouched`, so you can check the claim against the working tree. Outside a git repository the checkpoint is still recorded, with the evidence marked `non-git`.
 
 ## MCP tools
 
