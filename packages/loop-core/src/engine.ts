@@ -727,6 +727,12 @@ export class LoopEngine {
     });
   }
 
+  /** Memories for the active loop plus project-wide ones, pinned first, newest next. */
+  recentMemories(limit = 25): MemoryEntry[] {
+    const loop = this.getActiveLoop();
+    return this.store.recentMemories(loop !== undefined ? { loopId: loop.id } : {}, limit);
+  }
+
   forget(memoryId: string): boolean {
     return this.store.forget(memoryId);
   }
