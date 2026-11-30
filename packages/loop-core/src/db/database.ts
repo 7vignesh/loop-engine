@@ -202,6 +202,15 @@ const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 3,
+    name: "iteration-git-evidence",
+    up: (db) => {
+      // JSON GitEvidence captured at checkpoint time. NULL for iterations recorded
+      // before this migration.
+      db.run(`ALTER TABLE iterations ADD COLUMN git_evidence TEXT;`);
+    },
+  },
 ];
 
 /** Highest migration version this build knows how to apply. */

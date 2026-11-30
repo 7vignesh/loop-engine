@@ -6,6 +6,8 @@
  * that needs a live runtime to make sense. State must survive a process exit.
  */
 
+import type { GitEvidence } from "./git-evidence.js";
+
 /** Lifecycle of a loop (one goal being worked through). */
 export const LOOP_STATUS = {
   ACTIVE: "active",
@@ -130,6 +132,8 @@ export type Iteration = {
   tokensUsed?: number;
   /** The very next concrete step, so a cold session can resume mid-flight. */
   nextAction?: string;
+  /** What git saw at checkpoint time. Absent on iterations recorded before this was captured. */
+  gitEvidence?: GitEvidence;
   createdAt: string;
 };
 

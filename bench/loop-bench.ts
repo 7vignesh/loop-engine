@@ -135,10 +135,14 @@ function topoOrder(deps: Map<string, string[]>): string[] {
  */
 const BENCH_CONFIG = parseLoopConfig({ version: 1, gates: { test: "true" } });
 
-/** Engine on a disk-backed database, opened the way production opens it. */
+/**
+ * Engine on a disk-backed database, opened the way production opens it.
+ * Git evidence is off: bench/tmp sits inside this repo, and the numbers measure
+ * SQLite, not `git status` on the surrounding checkout.
+ */
 function diskEngine(dir: string): LoopEngine {
   const db = openDatabase({ projectRoot: dir, path: join(dir, ".loop-engine", "loop.db") });
-  return new LoopEngine({ projectRoot: dir, config: BENCH_CONFIG, db });
+  return new LoopEngine({ projectRoot: dir, config: BENCH_CONFIG, db, captureGitEvidence: false });
 }
 
 /** The engine's own store, for recording gate evidence without spawning a process. */
@@ -294,7 +298,7 @@ function benchResume() {
   for (let i = 0; i < RESUME_WARMUP + RESUME_RUNS; i += 1) {
     const t0 = now();
     const db = openDatabase({ projectRoot: dir, path: dbPath });
-    const engine = new LoopEngine({ projectRoot: dir, config: BENCH_CONFIG, db });
+    const engine = new LoopEngine({ projectRoot: dir, config: BENCH_CONFIG, db, captureGitEvidence: false });
     const t1 = now();
     const ctx = engine.resume();
     const t2 = now();

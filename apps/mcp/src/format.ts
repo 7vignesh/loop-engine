@@ -275,6 +275,14 @@ export function formatIterations(iterations: readonly Iteration[]): string {
         parts.push(`    files: ${iteration.filesTouched.join(", ")}`);
       }
 
+      const git = iteration.gitEvidence;
+      if (git?.kind === "git") {
+        parts.push(
+          `    git: ${git.modified.length} modified, ${git.untracked.length} untracked` +
+            (git.shortstat.length > 0 ? ` (${git.shortstat})` : ""),
+        );
+      }
+
       if (iteration.nextAction !== undefined) {
         parts.push(`    next: ${iteration.nextAction}`);
       }

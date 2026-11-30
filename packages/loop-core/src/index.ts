@@ -66,6 +66,8 @@ export {
   type RememberInput,
 } from "./db/state-store.js";
 
+export { MAX_PATHS, captureGitEvidence, type GitEvidence } from "./git-evidence.js";
+
 export {
   formatGateFailure,
   runGate,
