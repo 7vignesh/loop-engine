@@ -11,7 +11,7 @@
  * needing authentication and CORS decisions. stdio inherits the client's trust
  * boundary — if you can spawn the process, you already have local file access.
  *
- * The same binary is also the human CLI: `loop-engine init`. Subcommands are
+ * The same binary is also the human CLI: `loop-engine init|status|history`. Subcommands are
  * recognised only as the first argument; anything else (including no arguments
  * or `--project <dir>`) starts the MCP server exactly as before, so existing
  * client configs keep working.
@@ -31,6 +31,8 @@ const SERVER_VERSION = "0.1.0";
 /** Loaded lazily so starting the MCP server does not pay for CLI-only code. */
 const COMMANDS: Record<string, () => Promise<Command>> = {
   init: async () => (await import("./cli/init.js")).runInit,
+  status: async () => (await import("./cli/inspect.js")).runStatus,
+  history: async () => (await import("./cli/inspect.js")).runHistory,
 };
 
 async function runCommand(name: string, argv: readonly string[]): Promise<number> {
