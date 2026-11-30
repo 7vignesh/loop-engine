@@ -10,43 +10,44 @@
  * Why stdio and not HTTP: an HTTP server would be a network-exposed endpoint
  * needing authentication and CORS decisions. stdio inherits the client's trust
  * boundary — if you can spawn the process, you already have local file access.
+ *
+ * The same binary is also the human CLI: `loop-engine init`. Subcommands are
+ * recognised only as the first argument; anything else (including no arguments
+ * or `--project <dir>`) starts the MCP server exactly as before, so existing
+ * client configs keep working.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { LoopEngine, loadConfig } from "@loop-engine/core";
+import { fileURLToPath } from "node:url";
 import { TOOLS } from "./tools.js";
+import { resolveProjectRoot } from "./project.js";
+import type { Command } from "./cli/context.js";
 
 const SERVER_NAME = "loop-engine";
 const SERVER_VERSION = "0.1.0";
 
-/**
- * Resolve the project to operate on.
- *
- * Precedence: explicit `--project` flag, then `LOOP_ENGINE_PROJECT_ROOT`, then the
- * process working directory. MCP clients differ in what cwd they hand a spawned
- * server, so the flag exists for configs that need to be explicit.
- */
-function resolveProjectRoot(argv: readonly string[]): string {
-  const flagIndex = argv.indexOf("--project");
+/** Loaded lazily so starting the MCP server does not pay for CLI-only code. */
+const COMMANDS: Record<string, () => Promise<Command>> = {
+  init: async () => (await import("./cli/init.js")).runInit,
+};
 
-  if (flagIndex !== -1) {
-    const value = argv[flagIndex + 1];
-    if (value === undefined || value.startsWith("--")) {
-      throw new Error("--project requires a directory path");
-    }
-    return value;
+async function runCommand(name: string, argv: readonly string[]): Promise<number> {
+  const load = COMMANDS[name];
+  if (load === undefined) {
+    throw new Error(`unknown command: ${name}`);
   }
-
-  const fromEnv = process.env["LOOP_ENGINE_PROJECT_ROOT"]?.trim();
-  if (fromEnv !== undefined && fromEnv.length > 0) {
-    return fromEnv;
-  }
-
-  return process.cwd();
+  const command = await load();
+  return command(argv, {
+    out: (text) => process.stdout.write(text),
+    err: (text) => process.stderr.write(text),
+    interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+    serverEntry: fileURLToPath(import.meta.url),
+  });
 }
 
-async function main(): Promise<void> {
+async function serve(): Promise<void> {
   const startDir = resolveProjectRoot(process.argv.slice(2));
   const { config, projectRoot, configPath, found } = loadConfig(startDir);
 
@@ -93,8 +94,23 @@ async function main(): Promise<void> {
   process.stderr.write(`[${SERVER_NAME}] ready — ${TOOLS.length} tools registered\n`);
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  process.stderr.write(`[${SERVER_NAME}] fatal: ${message}\n`);
-  process.exit(1);
-});
+const [first, ...rest] = process.argv.slice(2);
+
+if (first !== undefined && Object.hasOwn(COMMANDS, first)) {
+  runCommand(first, rest).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      process.stderr.write(`loop-engine ${first}: ${message}\n`);
+      process.exitCode = 1;
+    },
+  );
+} else {
+  serve().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`[${SERVER_NAME}] fatal: ${message}\n`);
+    process.exit(1);
+  });
+}

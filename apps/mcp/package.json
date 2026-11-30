@@ -6,6 +6,7 @@
   "type": "module",
   "main": "./dist/server.js",
   "bin": {
+    "loop-engine": "./dist/server.js",
     "loop-engine-mcp": "./dist/server.js"
   },
   "scripts": {
